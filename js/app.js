@@ -22,7 +22,9 @@ function enter(name) {
   step = name; body.dataset.step = name; $('#back').hidden = !['pick', 'write', 'ready'].includes(name); app.scrollTop = 0; window.scrollTo(0, 0);
 }
 const say = s => { $('#say').textContent = s; };
-const done = name => { busy = false; const h = $(`#p-${name} h1, #p-${name} h2`); if (h && !coarse.matches) h.focus({ preventScroll: true }); };
+const done = name => { busy = false; const f = early; early = null; if (f) return f(); const h = $(`#p-${name} h1, #p-${name} h2`); if (h && !coarse.matches) h.focus({ preventScroll: true }); };
+// the buttons can be seen a moment before the block has come to rest: a press in that moment is kept, and done right after
+let early = null; const press = f => () => { if (busy && $('.panel.on')) early = f; else f(); };
 // what is being written is kept on this device until it is sent, so a closed page or a lost line costs nothing
 let kt = 0; const keep = () => { clearTimeout(kt); kt = setTimeout(() => { try { if (text.trim()) localStorage.setItem(KEY, JSON.stringify({ text, ci })); else localStorage.removeItem(KEY); } catch (e) { /* no memory here */ } }, 300); };
 
@@ -122,9 +124,10 @@ ta.addEventListener('blur', () => { if (stage && step === 'write' && !busy && !t
 ta.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); toReady(); } });
 
 // ---- every control
-$('#p-home .ask').addEventListener('click', toPick);
-$('#p-pick form').addEventListener('submit', e => { e.preventDefault(); toWrite(); });
-$('#write-ok').addEventListener('click', toReady); $('#send').addEventListener('click', send); $('#edit').addEventListener('click', toWrite); $('#again').addEventListener('click', toPick); $('#back').addEventListener('click', goBack);
+const pWrite = press(toWrite), pPick = press(toPick);
+$('#p-home .ask').addEventListener('click', pPick);
+$('#p-pick form').addEventListener('submit', e => { e.preventDefault(); pWrite(); });
+$('#write-ok').addEventListener('click', toReady); $('#send').addEventListener('click', press(send)); $('#edit').addEventListener('click', pWrite); $('#again').addEventListener('click', pPick); $('#back').addEventListener('click', press(goBack));
 $('#write-ok').addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') e.preventDefault(); });
 addEventListener('keydown', e => { if (e.key === 'Escape' && !typing && body.dataset.list !== '1') goBack(); });
 const snd = $('#snd'), snds = () => { snd.setAttribute('aria-pressed', sound.isOn()); snd.setAttribute('aria-label', sound.isOn() ? '關掉聲音' : '打開聲音'); snd.title = snd.getAttribute('aria-label'); };
